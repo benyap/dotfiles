@@ -1,6 +1,6 @@
 post_stow() {
     if [[ "${DRY_RUN:-0}" == "1" ]]; then
-        echo "⏭️  Skipping asdf setup during dry run"
+        log "⏭️  Skipping asdf setup during dry run"
         return 0
     fi
 
@@ -25,7 +25,7 @@ post_stow() {
 
 pre_unstow() {
     if [[ "${DRY_RUN:-0}" == "1" ]]; then
-        echo "⏭️  Skipping asdf uninstall during dry run"
+        log "⏭️  Skipping asdf uninstall during dry run"
         return 0
     fi
 

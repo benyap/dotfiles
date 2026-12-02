@@ -152,7 +152,7 @@ When `DRY_RUN=1` (including `./install.sh -n`), hooks must not change the system
 
 ```bash
 if [[ "${DRY_RUN:-0}" == "1" ]]; then
-    echo "⏭️  Skipping setup during dry run"
+    log "⏭️  Skipping setup during dry run"
     return 0
 fi
 ```

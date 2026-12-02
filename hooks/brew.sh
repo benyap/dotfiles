@@ -1,6 +1,6 @@
 post_stow() {
     if [[ "${DRY_RUN:-0}" == "1" ]]; then
-        echo "⏭️  Skipping Homebrew update and bundle install during dry run"
+        log "⏭️  Skipping Homebrew update and bundle install during dry run"
         return 0
     fi
 

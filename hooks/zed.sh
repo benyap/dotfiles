@@ -6,7 +6,7 @@ post_stow() {
     local temporary="$zed_config_dir/.settings.json.tmp"
 
     if [[ "${DRY_RUN:-0}" == "1" ]]; then
-        echo "⏭️  Skipping Zed settings merge during dry run"
+        log "⏭️  Skipping Zed settings merge during dry run"
         return 0
     fi
 
