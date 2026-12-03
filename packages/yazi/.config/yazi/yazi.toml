@@ -1,3 +1,8 @@
 [mgr]
 show_hidden = true
 
+[opener]
+edit = [{ run = "nvim %s", block = true, desc = "Neovim", for = "unix" }]
+
+[open]
+prepend_rules = [{ mime = "text/*", use = "edit" }]
