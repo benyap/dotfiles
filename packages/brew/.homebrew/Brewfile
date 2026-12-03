@@ -51,8 +51,6 @@ cask "macpacker"
 cask "vorssaint"
 cask "textream"
 cask "handy"
-cask "forel"
-cask "clop"
 
 cask "font-hack-nerd-font"
 cask "font-inter"
