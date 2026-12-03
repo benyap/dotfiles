@@ -123,14 +123,18 @@ After a run, `install.sh` prints exactly which top-level paths were touched, e.g
 ## Adding a new package
 
 1. Create a directory under `packages/` that mirrors `$HOME`, e.g. for tmux:
+
    ```bash
    mkdir -p packages/tmux/.config/tmux
    mv ~/.config/tmux/tmux.conf packages/tmux/.config/tmux/tmux.conf
    ```
+
 2. Run it:
+
    ```bash
    ./install.sh tmux
    ```
+
 3. If the package needs setup beyond symlinking (installing a plugin manager, writing an ignore file, checking a CLI is installed), add `hooks/tmux.sh` (see [Hooks](#hooks)). If it doesn't need anything special, skip this step.
 
 ## Hooks
@@ -219,3 +223,7 @@ If you fork this repo, update that line in `install.sh` (and the URL in [First t
 - **Rotating a secret?** Update the relevant untracked local file (e.g. `~/.zshrc.local`) on each machine individually.
 - **Removing a package?** `./install.sh -D <package>`, then `rm -rf packages/<package>/` and commit.
 - **Before committing:** run `./install.sh -n` to confirm nothing unexpected would change, and `git diff` to make sure no secrets snuck into a tracked file.
+
+## Tool-specific documentation
+
+- [Pi package settings](docs/pi.md)
