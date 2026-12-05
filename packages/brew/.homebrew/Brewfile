@@ -29,6 +29,7 @@ brew "awscli"
 brew "mongodb-community"
 brew "postgresql@18"
 brew "mole"
+brew "hadolint"
 
 cask "gcloud-cli"
 cask "1password"
