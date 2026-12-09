@@ -62,4 +62,7 @@ RUBY
 
   log "⏳ Installing or updating Pi to the latest version..."
   pnpm add --global @earendil-works/pi-coding-agent@latest
+
+  log "⏳ Installing or updating Pi dependencies..."
+  pnpm add --global @tobilu/qmd
 }
