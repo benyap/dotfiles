@@ -11,6 +11,6 @@ The local Raycast workspace is a private, machine-local pnpm workspace at:
 ~/.config/raycast/custom-extensions
 ```
 
-Before creating or changing an extension, read its `README.md`. The README is the authoritative source for the workspace layout, package metadata, dependency management, development commands, build and lint commands, and local Raycast installation workflow. Follow its existing examples, especially `packages/timestamp`.
+Before creating or changing an extension, read its `README.md`. The README is the authoritative source for the workspace layout, package metadata, dependency management, development commands, build and lint commands, and local Raycast installation workflow. Follow its existing examples.
 
 Keep credentials, tokens, and runtime/session data out of the workspace. These extensions are intended for direct local installation and are not automatically intended for publication to the Raycast Store.

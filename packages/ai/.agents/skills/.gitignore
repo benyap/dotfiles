@@ -1,2 +1,7 @@
-/qmd
-
+# Only selected self-authored skills belong in Git.
+# Downloaded contents and private iCloud symlinks stay local.
+/*
+!/.gitignore
+!/manage-agent-skills
+!/raycast-local-extensions
+!/rex
