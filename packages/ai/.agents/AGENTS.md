@@ -8,6 +8,11 @@
 
 - Whenever the user mentions anything related to their wishlist or purchases, read and follow the [inventory-manager skill](skills/inventory-manager/SKILL.md) before responding or taking action. The installed skill is at `~/.agents/skills/inventory-manager/SKILL.md`.
 
+## Documentation
+
+- Documentation should explain setup, operation, constraints, and maintenance.
+- Do not document personal preferences, cosmetic choices, or current configuration values unless explicitly requested. Keep those details in configuration and tests.
+
 ## Writing style
 
 - Do not use em dashes (`—`) in prose. Use commas, parentheses, colons, or separate sentences instead.

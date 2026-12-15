@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+  printf '%s\n' \
+    'Usage: firstmate [Pi options] [prompt]' \
+    '' \
+    'Launch the shared Firstmate home with Rex and Pi workers.' \
+    'Install with: ./install.sh firstmate (from the dotfiles repository)' \
+    'Set FIRSTMATE_DIR to override ~/firstmate.' \
+    'All other arguments are passed unchanged to Pi.' \
+    'Project paths in prompts must be absolute, since Pi runs in the shared home.'
+  exit 0
+fi
+
+home="${FIRSTMATE_DIR:-$HOME/firstmate}"
+if [[ "$home" != /* || ! -f "$home/AGENTS.md" || ! -f "$home/bin/fm-bootstrap.sh" ]]; then
+  printf 'Firstmate checkout unavailable: %s\nRun ./install.sh firstmate from the dotfiles repository.\n' "$home" >&2
+  exit 1
+fi
+if ! command -v pi >/dev/null 2>&1; then
+  printf '%s\n' 'Pi is unavailable. Run ./install.sh ai from the dotfiles repository.' >&2
+  exit 1
+fi
+for override in FM_STATE_OVERRIDE FM_DATA_OVERRIDE FM_CONFIG_OVERRIDE FM_PROJECTS_OVERRIDE; do
+  if [[ -n "${!override:-}" ]]; then
+    printf 'Unset %s before launching the shared Firstmate home.\n' "$override" >&2
+    exit 1
+  fi
+done
+
+cd -- "$home"
+export FM_HOME="$PWD" FM_ROOT_OVERRIDE="$PWD" FM_BACKEND=rex FM_PI_HARNESS=pi
+exec pi "$@"
