@@ -129,13 +129,27 @@ post_stow() {
     return 1
   fi
 
-  # These two lists are shared-owned. All other Pi settings remain machine-local.
+  # Package/skill lists and the selected display preferences are shared-owned.
+  # Models, authentication and unrelated settings remain machine-local.
   local settings="${PI_CODING_AGENT_DIR:-$TARGET_DIR/.pi/agent}/settings.json"
   local merge_result
   if ! merge_result=$(
-    ruby -rjson -rfileutils -rtempfile - "$PKG_PATH/.pi/agent/settings.packages.json" "$PKG_PATH/.agents/skills.json" "$settings" "$PRIVATE_SKILLS_DIR" <<'RUBY'
+    ruby -rjson -rfileutils -rtempfile - "$PKG_PATH/.pi/agent/settings.packages.json" "$PKG_PATH/.agents/skills.json" "$settings" "$PRIVATE_SKILLS_DIR" "$PKG_PATH/.pi/agent/settings.ui.json" "$TARGET_DIR" <<'RUBY'
 begin
-  packages_path, skills_path, settings_path, private_dir = ARGV
+  packages_path, skills_path, settings_path, private_dir, ui_path, target_dir = ARGV
+  ui = JSON.parse(File.read(ui_path))
+  boolean = ->(value) { value == true || value == false }
+  validators = {
+    "theme" => ->(value) { value.is_a?(String) && !value.empty? },
+    "editorPaddingX" => ->(value) { value.is_a?(Integer) && (0..3).include?(value) },
+    "outputPad" => ->(value) { [0, 1].include?(value) },
+    "hideThinkingBlock" => boolean,
+    "quietStartup" => ->(value) { [true, false, "header"].include?(value) },
+    "collapseChangelog" => boolean
+  }
+  unless ui.is_a?(Hash) && ui.keys.sort == validators.keys.sort && validators.all? { |key, check| check.call(ui[key]) }
+    raise "Shared Pi UI settings contain unsupported keys or values"
+  end
   shared = JSON.parse(File.read(packages_path))
   raise "Shared Pi settings must contain a packages array" unless shared.is_a?(Hash) && shared["packages"].is_a?(Array)
   skills = JSON.parse(File.read(skills_path)).fetch("skills").map { |entry| "~/.agents/skills/#{entry.fetch('name')}" }
@@ -151,7 +165,15 @@ begin
   raise "Refusing to replace a Pi settings symlink" if File.symlink?(settings_path)
   existing = File.exist?(settings_path) ? JSON.parse(File.read(settings_path)) : {}
   raise "Local Pi settings must be a JSON object" unless existing.is_a?(Hash)
-  updated = existing.merge("packages" => shared["packages"], "skills" => skills)
+  updated = existing.merge(ui).merge("packages" => shared["packages"], "skills" => skills)
+  # Stow links extensions under the default agent directory. Register that path
+  # explicitly when Pi uses a different directory, preserving local extensions.
+  default_agent_dir = File.join(target_dir, ".pi/agent")
+  if File.expand_path(File.dirname(settings_path)) != File.expand_path(default_agent_dir)
+    extensions = existing.fetch("extensions", [])
+    raise "Local Pi extensions must be an array" unless extensions.is_a?(Array)
+    updated["extensions"] = (extensions + [File.join(default_agent_dir, "extensions/friendly-ui")]).uniq
+  end
   if existing == updated
     puts "unchanged"
   else
@@ -177,9 +199,9 @@ RUBY
   fi
 
   if [[ "$merge_result" == "merged" ]]; then
-    log "✅ Merged Pi packages and skills into $settings"
+    log "✅ Merged Pi packages, skills and UI preferences into $settings"
   else
-    log "🆗 Pi package and skill settings are already up to date"
+    log "🆗 Pi package, skill and UI settings are already up to date"
   fi
 
   if command -v pi >/dev/null 2>&1; then
