@@ -165,6 +165,8 @@ Apply the guard independently to `pre_stow`, `post_stow`, `pre_unstow`, and `pos
 
 A hook typically handles things stow itself can't: writing a `.gitignore` for a tool's runtime/secret files, creating a placeholder for machine-local values, or warning if a CLI the package depends on isn't installed yet. See whatever hooks currently exist under `hooks/` for concrete examples specific to this repo.
 
+Package-specific guides live in [`docs/`](docs/).
+
 ## Secrets
 
 The rule: **anything that's a credential, token, or runtime/session data never gets committed - only the pattern for handling it lives in this repo.** Two mechanisms cover most cases:
