@@ -172,7 +172,8 @@ begin
   if File.expand_path(File.dirname(settings_path)) != File.expand_path(default_agent_dir)
     extensions = existing.fetch("extensions", [])
     raise "Local Pi extensions must be an array" unless extensions.is_a?(Array)
-    updated["extensions"] = (extensions + [File.join(default_agent_dir, "extensions/friendly-ui")]).uniq
+    portable = %w[friendly-ui firstmate-startup].map { |name| File.join(default_agent_dir, "extensions", name) }
+    updated["extensions"] = (extensions + portable).uniq
   end
   if existing == updated
     puts "unchanged"
