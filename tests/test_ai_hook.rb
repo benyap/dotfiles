@@ -238,7 +238,7 @@ class AiHookTest < Minitest::Test
       startup = ".pi/agent/extensions/firstmate-startup"
       assert_equal File.realpath(File.join(@package, startup, "index.ts")), File.realpath(File.join(target, startup, "index.ts"))
       assert File.file?(File.join(target, startup, "widget.ts"))
-      assert File.file?(File.join(target, startup, "outcome.ts"))
+      refute File.exist?(File.join(target, startup, "outcome.ts"))
     end
   end
 

@@ -1,30 +1,18 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { truncateToWidth, visibleWidth, type TUI } from "@earendil-works/pi-tui";
+import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 
-// Owns only the startup widget. No editor, footer, or working UI changes.
-export function createStartupWidget(tui: TUI, theme: Theme, label: string, loading: boolean) {
-  let frame = 0;
+// Static decoration only. No startup outcome, editor, footer, or working UI.
+export function createStartupWidget(theme: Theme) {
   let disposed = false;
-  const water = [
-    "▁▂▃▂▁▂▃▂▁▂▃▂▁▂▃▂▁▂▃",
-    "▂▃▂▁▂▃▂▁▂▃▂▁▂▃▂▁▂▃▂",
-    "▃▂▁▂▃▂▁▂▃▂▁▂▃▂▁▂▃▂▁",
-    "▂▁▂▃▂▁▂▃▂▁▂▃▂▁▂▃▂▁▂",
-  ];
-  const timer = loading ? setInterval(() => {
-    if (disposed) return;
-    frame = (frame + 1) % water.length;
-    tui.requestRender();
-  }, 180) : undefined;
-  timer?.unref?.();
   return {
     render(width: number): string[] {
-      const rows: [string, "warning" | "success" | "accent" | "muted" | "text"][] = [
+      if (disposed) return [];
+      const rows: [string, "warning" | "success" | "accent"][] = [
         ["█", "warning"], ["▟█▙", "warning"], ["▟███▙", "warning"],
         ["▟█████▙", "warning"], ["▟███████▙", "warning"],
         ["▜█████████████▛", "success"], ["▜███████████▛", "success"],
-        [water[frame], "accent"], ["F I R S T M A T E", "accent"],
-        ["", "text"], [label, loading ? "muted" : "text"],
+        ["▁▂▃▂▁▂▃▂▁▂▃▂▁▂▃▂▁▂▃", "accent"],
+        ["F I R S T M A T E", "accent"],
       ];
       const available = Math.max(0, Math.floor(width));
       return [...rows.map(([text, color]) => {
@@ -34,9 +22,6 @@ export function createStartupWidget(tui: TUI, theme: Theme, label: string, loadi
       }), ""];
     },
     invalidate() {},
-    dispose() {
-      disposed = true;
-      if (timer) clearInterval(timer);
-    },
+    dispose() { disposed = true; },
   };
 }

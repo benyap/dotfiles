@@ -31,32 +31,24 @@ Stow links `extensions/friendly-ui/` and `extensions/firstmate-startup/` for
 automatic discovery. No extra npm dependencies are needed. They require
 Pi 1.10.0 or newer.
 
-### Optional Firstmate startup integration
+### Independent Firstmate presentation
 
-The startup extension is inactive unless Firstmate offers the supported
-`firstmate:startup-presentation:v1` event. It does not launch startup, inspect
-fleet records, or alter provider prerequisites. Firstmate retains native display
-when the bridge or a working portable presenter is absent.
+The presentation module uses supported Pi lifecycle and widget APIs. It is
+active only in TUI mode when the launcher's absolute `FM_HOME` matches the
+working directory and `FM_TASK_ID` is absent. Ordinary Pi sessions, workers,
+and noninteractive modes are unchanged. No Firstmate patch or bridge is needed.
 
-Firstmate must include the optional v1 startup presentation bridge. Installing
-dotfiles does not patch or upgrade Firstmate. On installations without that
-bridge, Firstmate's own startup behavior remains in effect.
+The module does not execute startup, inspect state files, persist outcomes,
+classify warnings, or report readiness. It adds a separate decoration widget.
+Firstmate's native widget and notifications remain in place, so both widgets
+can be visible. Native warning defects cannot be fixed through this module.
+Pi exposes no useful native completion boundary for this independent module,
+so it starts no loading animation.
 
-Only actual digest or delivery banner lines indicate truncation. Explanatory
-guidance does not. Native failures and missing completion or ownership evidence
-remain warnings. Matching completion records alone never establish a successful
-new attempt.
-
-Reload does not run startup. The extension retains a small session-scoped
-presentation verdict through Pi custom entries, outside model context. An
-extension first loaded after startup has no observed outcome and reports that
-limit rather than claiming success. Session replacement does not reuse a verdict
-from another session. No raw digest or credentials are stored by the extension.
-
-After changing either extension, restart Pi or run `/reload`. When maintaining
-the optional integration, test both extension load orders, native fallback,
-startup outcomes, reload, and cleanup. Keep the bridge version and payload in
-sync with Firstmate's contract.
+Reload recreates decoration without executing startup. Work start and runtime
+shutdown remove it. Component disposal invalidates rendered content. After
+changing either extension, restart Pi or run `/reload`. Test scope, replacement,
+reload, disposal, and native notification preservation when maintaining it.
 
 ## Alternate agent directories
 
@@ -77,15 +69,18 @@ node --test tests/test_pi_footer.mjs tests/test_pi_startup.mjs
 UI tests use Node's built-in TypeScript support (Node 22.19+). For an additional
 host-backed extension check, set `PI_UI_TEST_HOST` to the installed
 `@earendil-works/pi-coding-agent` package directory when running the Node tests.
-Startup integration tests also accept `FIRSTMATE_STARTUP_TEST_REPO`, a read-only
-Firstmate repository containing local branch `fm/startup-ui-bridge`. They extract
-that branch into a temporary fixture and never execute startup in the supplied
-repository or active home. No tools are installed and no model calls are made.
+Native coexistence tests also accept `FIRSTMATE_STARTUP_NATIVE_FIXTURE`, an
+isolated fixture directory containing an unchanged native guard at
+`.pi/extensions/fm-primary-turnend-guard.ts`, its `lib/` dependencies, and `bin/`.
+Tests copy the fixture into temporary homes and substitute only the fixture
+runner. They compare native notifications and hidden prerequisites with and
+without dotfiles. No operating Firstmate checkout or live home is used.
+The fixture digest is synthetic, not a full native startup end-to-end test.
 
 For opt-in real TUI coverage, with `pi`, `tmux`, and GNU Stow already installed:
 
 ```bash
-FIRSTMATE_STARTUP_TEST_REPO=/path/to/firstmate PI_STARTUP_LIVE_TEST=1 \
+FIRSTMATE_STARTUP_NATIVE_FIXTURE=/path/to/isolated-fixture PI_STARTUP_LIVE_TEST=1 \
   bash tests/test_pi_startup_live.sh
 ```
 
