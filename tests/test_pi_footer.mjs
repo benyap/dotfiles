@@ -266,6 +266,7 @@ test("optional real Pi loader, lifecycle, and ANSI width integration", { skip: !
   assert.ok(dropdown[0].includes("\x1b[1m"), "selected command is bold");
   assert.ok(dropdown[1].includes(ctx.ui.theme.getFgAnsi("muted")), "descriptions are secondary text");
   assert.ok(strip(dropdown[1]).includes("Description for help"));
+  assert.ok(!strip(dropdown.join("\n")).includes("..."), "fitting text has no truncation dots");
   assert.ok(strip(dropdown.at(-2)).includes("(1/7)"));
   const backgroundColumns = text => {
     const columns = [];
@@ -319,6 +320,84 @@ test("optional real Pi loader, lifecycle, and ANSI width integration", { skip: !
   assert.ok(!filteredMenu.includes("/hello"), "native filtering removes unmatched commands");
   editor.handleInput("\t");
   assert.equal(editor.getText(), "/model", "native completion remains intact");
+
+  // Truncated descriptions emit an ANSI reset before native right padding.
+  // Check actual cell backgrounds, not just line widths or presence of a color.
+  const longCommands = [
+    "review-loop", "review-long-command", "parallel-research", "parallel-review",
+    "subagents-refine", "subagents-refresh-provider-models",
+    "skill:inventory-manager", "skill:knowledge-base", "skill:pi-subagents",
+  ].map(name => ({ value: `/${name}`, label: `/${name}`,
+    description: `[u:npm:pi-subagents] ${"Long description 界 é 👩‍💻 ".repeat(20)}` }));
+  editor.setAutocompleteProvider({
+    getSuggestions: (lines, line, col) => {
+      const prefix = lines[line].slice(0, col);
+      return { prefix, items: longCommands.filter(item => item.value.startsWith(prefix)) };
+    },
+    applyCompletion: (_lines, _line, _col, item) => ({ lines: [item.value], cursorLine: 0, cursorCol: item.value.length }),
+  });
+  for (const themeName of ["dark", "light"]) {
+    ctx.ui.theme = api.getThemeByName(themeName);
+    for (const prefix of ["/", "/re", "/ski"]) {
+      editor.setText(prefix);
+      editor.handleInput("\t");
+      await new Promise(resolve => setImmediate(resolve));
+      for (const width of [8, 20, 40, 80, 140]) {
+        const count = longCommands.filter(item => item.value.startsWith(prefix)).length;
+        const menuRows = Math.min(count, 5) + (count > 5 ? 1 : 0) + 1;
+        const rows = editor.render(width).slice(-menuRows);
+        assert.equal(rows.length, menuRows, `${prefix}: dropdown is open`);
+        for (const [index, line] of rows.entries()) {
+          const cells = backgroundColumns(line);
+          const expected = index === 0 ? selectedBackground() : ctx.ui.theme.getBgAnsi("userMessageBg");
+          assert.equal(tui.visibleWidth(line), width);
+          if (width >= 80 && index < Math.min(count, 5)) {
+            assert.ok(strip(line).trimEnd().endsWith("..."), "clipped descriptions end in three dots");
+            assert.ok(!strip(line).includes("…"), "menu uses ASCII dots, not the ellipsis character");
+            if (index > 0) {
+              const beforeDots = line.slice(0, line.lastIndexOf("..."));
+              assert.ok(beforeDots.lastIndexOf(ctx.ui.theme.getFgAnsi("muted")) > beforeDots.lastIndexOf("\x1b[0m"), "description dots retain the muted foreground");
+            }
+          }
+          assert.equal(cells[0], "default");
+          assert.equal(cells.at(-1), "default");
+          assert.ok(cells.slice(1, -1).every(color => color === expected),
+            `${themeName} ${prefix} width ${width} row ${index}: full interior shading ${JSON.stringify(line)}`);
+        }
+      }
+      editor.handleInput("\x1b[B");
+      const moved = editor.render(80).slice(menuStart);
+      assert.ok(backgroundColumns(moved[0]).slice(1, -1).every(color => color === ctx.ui.theme.getBgAnsi("userMessageBg")));
+      assert.ok(backgroundColumns(moved[1]).slice(1, -1).every(color => color === selectedBackground()));
+    }
+  }
+
+  const { fitMenuItem, truncateMenuText, withMenuEllipses } = await jiti.import(new URL("../packages/ai/.pi/agent/extensions/friendly-ui/menu.ts", import.meta.url).pathname);
+  assert.equal(truncateMenuText("long description", 10), "long de...", "dots do not insert a style reset");
+  assert.equal(truncateMenuText("long", 2), "..", "tiny widths clip the dots safely");
+  assert.equal(truncateMenuText("long", 0), "");
+  assert.equal(truncateMenuText("short", 5), "short");
+  const muted = ctx.ui.theme.getFgAnsi("muted");
+  const styled = ctx.ui.theme.fg("muted", truncateMenuText("long description", 10));
+  assert.ok(styled.startsWith(muted));
+  assert.ok(!styled.slice(0, styled.indexOf("...")).includes("\x1b[0m"), "description color stays active through the dots");
+  const item = { value: "/subagents-refresh-provider-models", label: "/subagents-refresh-provider-models", description: "Long description ".repeat(20) };
+  const fittedItem = fitMenuItem(item, 74, item.description, 32);
+  assert.ok(strip(fittedItem.item.label).endsWith("..."), "clipped command names have three dots");
+  assert.ok(strip(fittedItem.description).endsWith("..."));
+  assert.equal(fittedItem.item.value, item.value, "completion values are never shortened");
+  assert.ok(strip(fitMenuItem(item, 34, item.description, 32).item.label).endsWith("..."), "name-only layout has three dots");
+  assert.equal(item.label, item.value, "source items remain untouched");
+  const originalRenderItem = () => "native";
+  const list = { renderItem: originalRenderItem };
+  assert.throws(() => withMenuEllipses({ autocompleteList: list }, () => { throw new Error("render failure"); }), /render failure/);
+  assert.equal(list.renderItem, originalRenderItem, "adapter restores the renderer after errors");
+  assert.equal(withMenuEllipses({}, () => "fallback"), "fallback", "unknown hosts retain native rendering");
+  editor.setText("/subagents-refresh");
+  editor.handleInput("\t");
+  await new Promise(resolve => setImmediate(resolve));
+  editor.handleInput("\t");
+  assert.equal(editor.getText(), item.value, "completion inserts the full name despite the ellipsis");
 
   // A previously installed custom editor is not replaced.
   let editorReplaced = false;

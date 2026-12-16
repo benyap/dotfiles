@@ -230,3 +230,5 @@ If you fork this repo, update that line in `install.sh` (and the URL in [First t
 
 - [Shared agent skills](packages/ai/.agents/skills/manage-agent-skills/SKILL.md), selected tracked skills, pinned downloads, and private iCloud skills
 - [Pi package settings](docs/pi.md)
+
+To stop restoring downloaded skills, set `packages/ai/.agents/skills.json` to `{"skills": []}`.

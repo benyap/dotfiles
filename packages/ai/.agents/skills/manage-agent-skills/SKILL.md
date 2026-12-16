@@ -50,14 +50,16 @@ Example manifest entry:
 {
   "skills": [
     {
-      "name": "floci",
-      "source": "https://github.com/floci-io/floci-cli",
-      "revision": "565535397d8ca80092f35d60535063c6c1c3a96d",
-      "path": "skills/floci"
+      "name": "example-skill",
+      "source": "https://github.com/example/example-skill",
+      "revision": "0123456789abcdef0123456789abcdef01234567",
+      "path": "skills/example-skill"
     }
   ]
 }
 ```
+
+Replace the example values with the skill's actual repository, reviewed commit, and source subpath.
 
 ## Agent-Specific Configuration
 
