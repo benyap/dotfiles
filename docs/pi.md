@@ -27,8 +27,36 @@ The next dotfiles install reapplies shared settings. Display changes made throug
 
 ## Extensions
 
-Stow links `extensions/friendly-ui/` for automatic discovery in every project.
-No extra npm install or Pi source patches are needed. It requires Pi 1.10.0 or newer.
+Stow links `extensions/friendly-ui/` and `extensions/firstmate-startup/` for
+automatic discovery. No extra npm dependencies are needed. They require
+Pi 1.10.0 or newer.
+
+### Optional Firstmate startup integration
+
+The startup extension is inactive unless Firstmate offers the supported
+`firstmate:startup-presentation:v1` event. It does not launch startup, inspect
+fleet records, or alter provider prerequisites. Firstmate retains native display
+when the bridge or a working portable presenter is absent.
+
+Firstmate must include the optional v1 startup presentation bridge. Installing
+dotfiles does not patch or upgrade Firstmate. On installations without that
+bridge, Firstmate's own startup behavior remains in effect.
+
+Only actual digest or delivery banner lines indicate truncation. Explanatory
+guidance does not. Native failures and missing completion or ownership evidence
+remain warnings. Matching completion records alone never establish a successful
+new attempt.
+
+Reload does not run startup. The extension retains a small session-scoped
+presentation verdict through Pi custom entries, outside model context. An
+extension first loaded after startup has no observed outcome and reports that
+limit rather than claiming success. Session replacement does not reuse a verdict
+from another session. No raw digest or credentials are stored by the extension.
+
+After changing either extension, restart Pi or run `/reload`. When maintaining
+the optional integration, test both extension load orders, native fallback,
+startup outcomes, reload, and cleanup. Keep the bridge version and payload in
+sync with Firstmate's contract.
 
 ## Alternate agent directories
 
@@ -42,10 +70,24 @@ another machine. Run the installer with the same environment used to launch Pi.
 
 ```bash
 ruby tests/test_ai_hook.rb
-node --test tests/test_pi_footer.mjs
+node --test tests/test_pi_footer.mjs tests/test_pi_startup.mjs
 ./install.sh -n ai
 ```
 
 UI tests use Node's built-in TypeScript support (Node 22.19+). For an additional
 host-backed extension check, set `PI_UI_TEST_HOST` to the installed
 `@earendil-works/pi-coding-agent` package directory when running the Node tests.
+Startup integration tests also accept `FIRSTMATE_STARTUP_TEST_REPO`, a read-only
+Firstmate repository containing local branch `fm/startup-ui-bridge`. They extract
+that branch into a temporary fixture and never execute startup in the supplied
+repository or active home. No tools are installed and no model calls are made.
+
+For opt-in real TUI coverage, with `pi`, `tmux`, and GNU Stow already installed:
+
+```bash
+FIRSTMATE_STARTUP_TEST_REPO=/path/to/firstmate PI_STARTUP_LIVE_TEST=1 \
+  bash tests/test_pi_startup_live.sh
+```
+
+This test links dotfiles only into a disposable home and uses a private tmux
+socket. Set `PI_STARTUP_EVIDENCE_DIR` to retain terminal captures outside it.

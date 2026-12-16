@@ -220,7 +220,8 @@ class AiHookTest < Minitest::Test
     File.write(path, JSON.generate({"extensions" => ["~/custom.ts"]}))
     assert_hook("post_stow", agent_dir: directory)
     assert_hook("post_stow", agent_dir: directory)
-    assert_equal ["~/custom.ts", File.join(@home, ".pi/agent/extensions/friendly-ui")], JSON.parse(File.read(path))["extensions"]
+    assert_equal ["~/custom.ts", File.join(@home, ".pi/agent/extensions/friendly-ui"),
+                  File.join(@home, ".pi/agent/extensions/firstmate-startup")], JSON.parse(File.read(path))["extensions"]
     refute File.exist?(@settings)
   end
 
@@ -234,6 +235,10 @@ class AiHookTest < Minitest::Test
       entry = File.join(target, ".pi/agent/extensions/friendly-ui/index.ts")
       assert_equal File.realpath(File.join(@package, ".pi/agent/extensions/friendly-ui/index.ts")), File.realpath(entry)
       assert File.file?(File.join(target, ".pi/agent/extensions/friendly-ui/footer.ts"))
+      startup = ".pi/agent/extensions/firstmate-startup"
+      assert_equal File.realpath(File.join(@package, startup, "index.ts")), File.realpath(File.join(target, startup, "index.ts"))
+      assert File.file?(File.join(target, startup, "widget.ts"))
+      assert File.file?(File.join(target, startup, "outcome.ts"))
     end
   end
 
