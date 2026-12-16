@@ -30,6 +30,9 @@ The next dotfiles install reapplies shared settings. Display changes made throug
 Stow links `extensions/friendly-ui/` for automatic discovery in every project.
 No extra npm install or Pi source patches are needed. It requires Pi 1.10.0 or newer.
 
+Use `/exit` to quit Pi cleanly. Shutdown hooks run before exit. If the agent is
+busy, Pi waits until it is idle, including queued messages.
+
 ## Alternate agent directories
 
 The hook respects `PI_CODING_AGENT_DIR`. Stow still links resources under

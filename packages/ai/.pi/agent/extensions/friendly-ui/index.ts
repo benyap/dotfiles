@@ -4,8 +4,15 @@ import { mixColors, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui
 import { folderLabel, renderFooter, sanitize, summarizeUsage } from "./footer.ts";
 import { PanelEditor } from "./editor.ts";
 
-/** Portable display-only customization. No tool overrides or prompt changes. */
+/** Portable UI customization and exit command. No tool overrides or prompt changes. */
 export default function friendlyUi(pi: ExtensionAPI) {
+  pi.registerCommand("exit", {
+    description: "Quit Pi cleanly",
+    handler: async (_args, ctx) => {
+      ctx.shutdown();
+    },
+  });
+
   pi.on("session_start", (_event, ctx) => {
     if (ctx.mode !== "tui") return;
     // Set only at session startup/reload, so Ctrl+O remains under user control.

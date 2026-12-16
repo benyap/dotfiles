@@ -123,10 +123,17 @@ test("optional real Pi loader, lifecycle, and ANSI width integration", { skip: !
   const extension = await jiti.import(new URL("../packages/ai/.pi/agent/extensions/friendly-ui/index.ts", import.meta.url).pathname, { default: true });
   const api = await import(pathToFileURL(join(process.env.PI_UI_TEST_HOST, "dist/modes/interactive/theme/theme.js")));
   const handlers = new Map();
+  const registeredCommands = new Map();
   let factory, editorFactory, expanded, disposed = 0, requests = 0, scans = 0, branchChange;
   const entries = [assistant(usage())];
   let leaf = "one";
-  extension({ on: (name, handler) => handlers.set(name, handler), getThinkingLevel: () => "medium", getSettings: () => ({ compaction: { enabled: false } }) });
+  extension({ on: (name, handler) => handlers.set(name, handler),
+    registerCommand: (name, command) => registeredCommands.set(name, command),
+    getThinkingLevel: () => "medium", getSettings: () => ({ compaction: { enabled: false } }) });
+  assert.equal(registeredCommands.get("exit").description, "Quit Pi cleanly");
+  let shutdowns = 0;
+  await registeredCommands.get("exit").handler("", { shutdown: () => shutdowns++ });
+  assert.equal(shutdowns, 1, "/exit requests graceful shutdown without UI dependencies");
   const ctx = { mode: "tui", cwd: "/home/test/project", model: { id: "model", provider: "test", reasoning: true, contextWindow: 100000 },
     getContextUsage: () => ({ percent: null, contextWindow: 100000 }),
     sessionManager: { getLeafId: () => leaf, getEntries: () => { scans++; return entries; }, getSessionName: () => "Session" },
