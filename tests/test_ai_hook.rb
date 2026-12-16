@@ -7,6 +7,7 @@ require "open3"
 
 class AiHookTest < Minitest::Test
   HOOK = File.expand_path("../hooks/ai.sh", __dir__)
+  UI_SETTINGS = File.expand_path("../packages/ai/.pi/agent/settings.ui.json", __dir__)
 
   def setup
     @temporary = Dir.mktmpdir("ai-hook-test-")
@@ -32,6 +33,8 @@ class AiHookTest < Minitest::Test
               "revision" => git(@upstream, "rev-parse", "HEAD"), "path" => "skills/example"}
     manifest
     File.write(File.join(@package, ".pi/agent/settings.packages.json"), JSON.generate({"packages" => ["npm:test"]}))
+    FileUtils.cp(UI_SETTINGS, File.join(@package, ".pi/agent/settings.ui.json"))
+    FileUtils.cp_r(File.expand_path("../packages/ai/.pi/agent/extensions", __dir__), File.join(@package, ".pi/agent"))
     @destination = File.join(@skills, "example")
     @settings = File.join(@home, ".pi/agent/settings.json")
     # Redirect only the test HTTPS repository to the local repository via Git config.
@@ -58,9 +61,11 @@ class AiHookTest < Minitest::Test
     File.write(File.join(@package, ".agents/skills.json"), JSON.generate({"skills" => entries}))
   end
 
-  def hook(phase = "pre_stow", dry_run: false, pi_installed: false, qmd_installed: false)
+  def hook(phase = "pre_stow", dry_run: false, pi_installed: false, qmd_installed: false, agent_dir: nil)
     script = <<~BASH
       set -euo pipefail
+      # install.sh defines this as a shell variable, not an exported environment value.
+      export -n TARGET_DIR
       log() { printf '%s\n' "$1"; }
       err() { printf '%s\n' "$1" >&2; }
       pnpm() { printf '%s\n' "$*" >> "$PNPM_CALLS"; }
@@ -77,7 +82,7 @@ class AiHookTest < Minitest::Test
       #{phase}
     BASH
     Open3.capture3({"HOOK" => HOOK, "PKG_PATH" => @package, "DOTFILES_DIR" => @root,
-                   "TARGET_DIR" => @home, "PI_CODING_AGENT_DIR" => nil, "PRIVATE_SKILLS_DIR" => @private,
+                   "TARGET_DIR" => @home, "PI_CODING_AGENT_DIR" => agent_dir, "PRIVATE_SKILLS_DIR" => @private,
                    "PNPM_CALLS" => File.join(@temporary, "pnpm-calls"),
                    "PI_INSTALLED" => pi_installed ? "1" : "0", "QMD_INSTALLED" => qmd_installed ? "1" : "0",
                    "DRY_RUN" => dry_run ? "1" : "0", "GIT_CONFIG_GLOBAL" => @git_config,
@@ -175,13 +180,61 @@ class AiHookTest < Minitest::Test
     FileUtils.mkdir_p(File.dirname(@settings))
     File.write(@settings, JSON.generate({"defaultModel" => "test", "skills" => ["~/manual"], "packages" => []}))
     assert_hook("post_stow")
-    assert_equal({"defaultModel" => "test", "skills" => ["~/.agents/skills/example"], "packages" => ["npm:test"]}, JSON.parse(File.read(@settings)))
+    expected = JSON.parse(File.read(UI_SETTINGS)).merge("defaultModel" => "test", "skills" => ["~/.agents/skills/example"], "packages" => ["npm:test"])
+    assert_equal expected, JSON.parse(File.read(@settings))
     before = File.stat(@settings).mtime
     assert_hook("post_stow")
     assert_equal before, File.stat(@settings).mtime
     manifest([])
     assert_hook("post_stow")
     assert_empty JSON.parse(File.read(@settings))["skills"]
+  end
+
+  def test_shared_ui_overrides_display_only_and_preserves_local_resources
+    FileUtils.mkdir_p(File.dirname(@settings))
+    local = {"theme" => "dark", "editorPaddingX" => 0, "hideThinkingBlock" => true,
+             "defaultProvider" => "local", "defaultModel" => "custom", "enabledModels" => ["local/custom"],
+             "extensions" => ["~/custom.ts"], "terminal" => {"showImages" => false},
+             "compaction" => {"enabled" => false}, "lastChangelogVersion" => "1.0"}
+    File.write(@settings, JSON.generate(local))
+    assert_hook("post_stow")
+    result = JSON.parse(File.read(@settings))
+    JSON.parse(File.read(UI_SETTINGS)).each { |key, value| assert_equal value, result[key] }
+    (local.keys - JSON.parse(File.read(UI_SETTINGS)).keys).each { |key| assert_equal local[key], result[key] }
+  end
+
+  def test_invalid_ui_settings_do_not_replace_local_settings
+    FileUtils.mkdir_p(File.dirname(@settings))
+    File.write(@settings, "{}")
+    [{"defaultModel" => "not-portable"}, [], {"theme" => "system", "editorPaddingX" => "two"}].each do |ui|
+      File.write(File.join(@package, ".pi/agent/settings.ui.json"), JSON.generate(ui))
+      refute hook("post_stow").last.success?
+      assert_equal "{}", File.read(@settings)
+    end
+  end
+
+  def test_custom_agent_directory_keeps_extensions_and_registers_stowed_ui
+    directory = File.join(@home, "custom-agent")
+    FileUtils.mkdir_p(directory)
+    path = File.join(directory, "settings.json")
+    File.write(path, JSON.generate({"extensions" => ["~/custom.ts"]}))
+    assert_hook("post_stow", agent_dir: directory)
+    assert_hook("post_stow", agent_dir: directory)
+    assert_equal ["~/custom.ts", File.join(@home, ".pi/agent/extensions/friendly-ui")], JSON.parse(File.read(path))["extensions"]
+    refute File.exist?(@settings)
+  end
+
+  def test_stow_links_portable_ui_for_folded_and_unfolded_agent_directories
+    skip "GNU Stow is unavailable" unless system("stow --version > /dev/null 2>&1")
+    ["folded-ui", "unfolded-ui"].each do |name|
+      target = File.join(@temporary, name)
+      FileUtils.mkdir_p(name == "unfolded-ui" ? File.join(target, ".pi/agent/extensions") : target)
+      output, error, status = Open3.capture3("stow", "-t", target, "-d", File.join(@root, "packages"), "ai")
+      assert status.success?, output + error
+      entry = File.join(target, ".pi/agent/extensions/friendly-ui/index.ts")
+      assert_equal File.realpath(File.join(@package, ".pi/agent/extensions/friendly-ui/index.ts")), File.realpath(entry)
+      assert File.file?(File.join(target, ".pi/agent/extensions/friendly-ui/footer.ts"))
+    end
   end
 
   def test_only_missing_cli_dependencies_are_installed

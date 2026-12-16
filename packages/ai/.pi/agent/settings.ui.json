@@ -1,0 +1,8 @@
+{
+  "theme": "system",
+  "editorPaddingX": 2,
+  "outputPad": 1,
+  "hideThinkingBlock": false,
+  "quietStartup": "header",
+  "collapseChangelog": true
+}

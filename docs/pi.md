@@ -1,15 +1,51 @@
-# Pi package settings
+# Pi configuration
 
-Pi's package list is tracked in `packages/ai/.pi/agent/settings.packages.json`.
-Run `./install.sh ai` from the repository root to apply it. The AI hook replaces
-the `packages` key and derives the `skills` key from the shared
-`packages/ai/.agents/skills.json` manifest and available private iCloud skills, preserving local model defaults,
-preferences, and changelog state. Local-only explicit skill paths are overwritten.
-The live `settings.json` remains ignored by Git. The hook respects
-`PI_CODING_AGENT_DIR` when configured. See [Shared agent skills](../packages/ai/.agents/skills/manage-agent-skills/SKILL.md)
+Run `./install.sh ai` from the repository root to apply the shared configuration.
+Preview changes with `./install.sh -n ai`. Restart Pi or run `/reload` afterward.
+
+## Shared and machine-local settings
+
+Two files under `packages/ai/.pi/agent/` are merged into the live `settings.json`:
+
+- `settings.packages.json`: replaces the package list.
+- `settings.ui.json`: applies shared display configuration.
+
+The hook also derives the `skills` list from `packages/ai/.agents/skills.json`
+and available private iCloud skills. Local-only explicit skill paths are overwritten.
+See [Shared agent skills](../packages/ai/.agents/skills/manage-agent-skills/SKILL.md)
 for missing-skill installation behavior.
 
-Pi does not read `settings.packages.json` directly. After using `pi install`,
-`pi remove`, or changing package versions locally, update the tracked list to
-keep those changes. The next dotfiles install reapplies the tracked list.
-Restart Pi or run `/reload` after applying changes to load the packages.
+Model defaults, providers, enabled models, authentication, terminal capabilities,
+compaction preferences, unrelated extension paths, and changelog state remain
+machine-local. The live `settings.json` stays ignored by Git and is updated
+atomically. Reinstalling an unchanged configuration does not rewrite it.
+
+Pi does not read either shared settings file directly. After `pi install`,
+`pi remove`, or changing package versions locally, update the tracked package list.
+The next dotfiles install reapplies shared settings. Display changes made through
+`/settings` last until the next dotfiles install, unless a project overrides them.
+
+## Extensions
+
+Stow links `extensions/friendly-ui/` for automatic discovery in every project.
+No extra npm install or Pi source patches are needed. It requires Pi 1.10.0 or newer.
+
+## Alternate agent directories
+
+The hook respects `PI_CODING_AGENT_DIR`. Stow still links resources under
+`$TARGET_DIR/.pi/agent`. When an alternate agent directory is used, the hook adds
+that machine's stowed UI extension path to its local `extensions` list without
+removing other entries. This generated absolute path is not tracked or copied to
+another machine. Run the installer with the same environment used to launch Pi.
+
+## Tests
+
+```bash
+ruby tests/test_ai_hook.rb
+node --test tests/test_pi_footer.mjs
+./install.sh -n ai
+```
+
+UI tests use Node's built-in TypeScript support (Node 22.19+). For an additional
+host-backed extension check, set `PI_UI_TEST_HOST` to the installed
+`@earendil-works/pi-coding-agent` package directory when running the Node tests.
