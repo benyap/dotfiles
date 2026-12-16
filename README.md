@@ -6,7 +6,7 @@ Managed with [GNU Stow](https://www.gnu.org/software/stow/), bootstrapped with a
 
 Every package lives under `packages/`. Each package's contents mirror `$HOME` and get symlinked into place. For example:
 
-```
+```text
 dotfiles/
 ├── install.sh
 ├── hooks/
@@ -87,7 +87,7 @@ All checks are idempotent. On a machine that already has everything, they're jus
 
 Once inside the repo, normal-mode flags:
 
-```
+```text
 ./install.sh                    # stow all discovered packages
 ./install.sh <package> ...      # stow only specific packages
 ./install.sh -D                 # unstow all discovered packages
@@ -104,7 +104,7 @@ Packages are **discovered automatically**. Every directory under `packages/` is 
 
 Before symlinking a package, `install.sh` checks whether a real file already sits at the target path. If so, it's moved (not deleted) to:
 
-```
+```text
 ~/.dotfiles/.backup/<timestamp>/
 ```
 
@@ -116,7 +116,7 @@ Broken symlinks left over from a previous run are cleaned up automatically.
 
 After a run, `install.sh` prints exactly which top-level paths were touched, e.g.:
 
-```
+```text
 [install] Done. Verify with: ls -la ~/.zshrc ~/.config
 ```
 
@@ -226,4 +226,7 @@ If you fork this repo, update that line in `install.sh` (and the URL in [First t
 
 ## Tool-specific documentation
 
+- [Shared agent skills](packages/ai/.agents/skills/manage-agent-skills/SKILL.md), selected tracked skills, pinned downloads, and private iCloud skills
 - [Pi package settings](docs/pi.md)
+
+To stop restoring downloaded skills, set `packages/ai/.agents/skills.json` to `{"skills": []}`.
