@@ -101,4 +101,4 @@ state:
 Unstowing does not change running services.
 
 For Firstmate's own workflows and runtime requirements, see the
-[upstream documentation](https://github.com/kunchenguid/firstmate#documentation).
+[upstream documentation](https://github.com/kunchenguid/firstmate#docs).
